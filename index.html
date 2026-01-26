@@ -9,63 +9,18 @@
   <meta name="theme-color" content="#1E80E9">
 
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f8;
-      padding: 20px;
-    }
-    .card {
-      max-width: 480px;
-      margin: auto;
-      background: #fff;
-      padding: 20px;
-      border-radius: 14px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-    h1 {
-      text-align: center;
-      margin-bottom: 10px;
-    }
-    .info {
-      text-align: center;
-      color: #555;
-      margin-top: 8px;
-    }
-    .value {
-      text-align: center;
-      font-size: 26px;
-      font-weight: bold;
-      margin: 6px 0;
-    }
-    input, button, select {
-      width: 100%;
-      padding: 10px;
-      margin-top: 8px;
-      font-size: 16px;
-      border-radius: 8px;
-      border: 1px solid #ccc;
-    }
-    button {
-      border: none;
-      cursor: pointer;
-    }
+    body { font-family: Arial, sans-serif; background:#f4f6f8; padding:20px; }
+    .card { max-width:520px; margin:auto; background:#fff; padding:20px; border-radius:14px; box-shadow:0 4px 10px rgba(0,0,0,.1); }
+    h1 { text-align:center; }
+    .info { text-align:center; color:#555; margin-top:6px; }
+    .value { text-align:center; font-size:26px; font-weight:bold; }
+    input, button { width:100%; padding:10px; margin-top:8px; font-size:16px; border-radius:8px; }
+    button { border:none; cursor:pointer; }
     .primary { background:#1E80E9; color:#fff; }
     .secondary { background:#6c757d; color:#fff; }
     .danger { background:#dc3545; color:#fff; }
-    .section { margin-top: 16px; }
-    .history {
-      margin-top: 10px;
-      font-size: 14px;
-      max-height: 220px;
-      overflow-y: auto;
-      border-top: 1px solid #ddd;
-      padding-top: 8px;
-    }
-    .row {
-      display:flex;
-      justify-content: space-between;
-      margin-bottom: 4px;
-    }
+    .history { margin-top:12px; font-size:14px; border-top:1px solid #ddd; padding-top:8px; max-height:260px; overflow:auto; }
+    .row { display:flex; justify-content:space-between; margin-bottom:4px; }
   </style>
 </head>
 
@@ -74,7 +29,7 @@
   <h1>Compteur d’eau</h1>
 
   <div class="info">Année en cours</div>
-  <div class="value" id="year"></div>
+  <div class="value" id="annee"></div>
 
   <div class="info">Total rempli</div>
   <div class="value"><span id="totalLitres">0</span> L</div>
@@ -82,18 +37,14 @@
   <div class="info">Coût total</div>
   <div class="value"><span id="totalEuros">0.00</span> €</div>
 
-  <div class="info" id="lastFill"></div>
+  <div class="info" id="dernier"></div>
 
-  <div class="section">
-    <input id="inputLitres" type="number" placeholder="Litres ajoutés (ex : 700)">
-    <button class="primary" onclick="ajouterRemplissage()">Ajouter un remplissage</button>
-  </div>
+  <input id="inputLitres" type="number" placeholder="Litres ajoutés">
+  <button class="primary" onclick="ajouter()">Ajouter un remplissage</button>
 
-  <div class="section">
-    <button class="secondary" onclick="toggleHistorique()">Historique annuel</button>
-    <button class="secondary" onclick="toggleGlobal()">Historique global (depuis 2022)</button>
-    <button class="danger" onclick="reglement()">Règlement / remise à zéro</button>
-  </div>
+  <button class="secondary" onclick="historiqueAnnuel()">Historique annuel</button>
+  <button class="secondary" onclick="historiqueGlobal()">Historique global</button>
+  <button class="danger" onclick="reglement()">Règlement / remise à zéro</button>
 
   <div id="historique" class="history" style="display:none"></div>
 </div>
@@ -101,118 +52,118 @@
 <script>
 const TARIF = 3;
 const anneeCourante = new Date().getFullYear();
-document.getElementById('year').textContent = anneeCourante;
+document.getElementById("annee").textContent = anneeCourante;
 
-/* ===== HISTORIQUE PRÉCHARGÉ 2022 → 2026 ===== */
-let remplissages = JSON.parse(localStorage.getItem('remplissages')) || [
+/* ===== HISTORIQUE COMPLET 2022 → 2026 ===== */
+const HISTORIQUE_INITIAL = [
   /* 2022 */
-  {date:'2022-07-30', litres:750},
-  {date:'2022-08-01', litres:1000},
-  {date:'2022-08-09', litres:950},
-  {date:'2022-08-21', litres:800},
-  {date:'2022-09-02', litres:675},
-  {date:'2022-10-22', litres:1600},
-  {date:'2022-11-22', litres:1500},
+  {date:"2022-07-30", litres:750},{date:"2022-08-01", litres:1000},{date:"2022-08-09", litres:950},
+  {date:"2022-08-21", litres:800},{date:"2022-09-02", litres:675},{date:"2022-09-18", litres:545},
+  {date:"2022-10-07", litres:1530},{date:"2022-10-19", litres:526},{date:"2022-10-22", litres:1600},
+  {date:"2022-10-30", litres:200},{date:"2022-10-31", litres:274},{date:"2022-11-01", litres:450},
+  {date:"2022-11-03", litres:1200},{date:"2022-11-16", litres:1120},{date:"2022-11-22", litres:1500},
 
   /* 2023 */
-  {date:'2023-01-20', litres:750},
-  {date:'2023-02-06', litres:1650},
-  {date:'2023-03-05', litres:725},
-  {date:'2023-04-01', litres:873},
-  {date:'2023-05-16', litres:1783},
-  {date:'2023-07-01', litres:1500},
-  {date:'2023-10-21', litres:2180},
-  {date:'2023-12-28', litres:1700},
+  {date:"2023-01-20", litres:750},{date:"2023-02-06", litres:1650},{date:"2023-03-05", litres:725},
+  {date:"2023-03-16", litres:760},{date:"2023-04-01", litres:873},{date:"2023-04-14", litres:1390},
+  {date:"2023-04-29", litres:1200},{date:"2023-05-01", litres:1300},{date:"2023-05-16", litres:1783},
+  {date:"2023-06-01", litres:1435},{date:"2023-06-15", litres:1428},{date:"2023-07-01", litres:1500},
+  {date:"2023-07-15", litres:1445},{date:"2023-08-06", litres:1500},{date:"2023-09-02", litres:1565},
+  {date:"2023-09-15", litres:1712},{date:"2023-10-01", litres:1777},{date:"2023-10-21", litres:2180},
+  {date:"2023-10-29", litres:1600},{date:"2023-11-04", litres:1700},{date:"2023-11-15", litres:1638},
+  {date:"2023-11-24", litres:1652},{date:"2023-12-04", litres:1700},{date:"2023-12-14", litres:1750},
+  {date:"2023-12-20", litres:1750},{date:"2023-12-28", litres:1700},
 
   /* 2024 */
-  {date:'2024-01-01', litres:1700},
-  {date:'2024-03-15', litres:1650},
-  {date:'2024-06-15', litres:2100},
-  {date:'2024-12-20', litres:1250},
+  {date:"2024-01-01", litres:1700},{date:"2024-01-10", litres:1750},{date:"2024-01-22", litres:1350},
+  {date:"2024-02-03", litres:1500},{date:"2024-02-15", litres:1000},{date:"2024-02-24", litres:1550},
+  {date:"2024-03-15", litres:1650},{date:"2024-04-14", litres:1400},{date:"2024-04-24", litres:1700},
+  {date:"2024-05-04", litres:700},{date:"2024-05-07", litres:1400},{date:"2024-05-20", litres:1900},
+  {date:"2024-05-31", litres:1550},{date:"2024-06-15", litres:2100},{date:"2024-08-01", litres:1500},
+  {date:"2024-08-15", litres:1500},{date:"2024-08-27", litres:1500},{date:"2024-09-10", litres:1500},
+  {date:"2024-09-22", litres:1500},{date:"2024-10-08", litres:1500},{date:"2024-10-22", litres:1500},
+  {date:"2024-11-05", litres:1500},{date:"2024-11-20", litres:1500},{date:"2024-12-20", litres:1250},
 
-  /* 2025 (complet) */
-  {date:'2025-01-01', litres:1700},
-  {date:'2025-02-01', litres:1700},
-  {date:'2025-03-21', litres:1700},
-  {date:'2025-04-05', litres:1700},
-  {date:'2025-05-01', litres:1700},
-  {date:'2025-06-10', litres:1700},
-  {date:'2025-07-10', litres:1700},
-  {date:'2025-08-01', litres:1500},
-  {date:'2025-09-06', litres:1500},
-  {date:'2025-10-13', litres:1500},
-  {date:'2025-11-17', litres:1500},
-  {date:'2025-12-31', litres:1500},
+  /* 2025 */
+  {date:"2025-01-01", litres:1700},{date:"2025-01-15", litres:1700},{date:"2025-02-01", litres:1700},
+  {date:"2025-02-12", litres:1700},{date:"2025-02-19", litres:1700},{date:"2025-02-28", litres:1700},
+  {date:"2025-03-07", litres:1700},{date:"2025-03-21", litres:1700},{date:"2025-04-05", litres:1700},
+  {date:"2025-04-22", litres:1700},{date:"2025-05-01", litres:1700},{date:"2025-05-08", litres:1700},
+  {date:"2025-05-17", litres:1700},{date:"2025-05-30", litres:1700},{date:"2025-06-10", litres:1700},
+  {date:"2025-06-21", litres:1700},{date:"2025-06-30", litres:1700},{date:"2025-07-10", litres:1700},
+  {date:"2025-07-25", litres:1500},{date:"2025-08-01", litres:1500},{date:"2025-08-20", litres:1500},
+  {date:"2025-09-06", litres:1500},{date:"2025-10-13", litres:1500},{date:"2025-10-31", litres:1500},
+  {date:"2025-11-17", litres:1500},{date:"2025-12-05", litres:1500},{date:"2025-12-31", litres:1500},
 
   /* 2026 */
-  {date:'2026-01-20', litres:1700}
+  {date:"2026-01-20", litres:1700}
 ];
 
-function save() {
-  localStorage.setItem('remplissages', JSON.stringify(remplissages));
+/* ===== INITIALISATION UNIQUE ===== */
+if (!localStorage.getItem("remplissages")) {
+  localStorage.setItem("remplissages", JSON.stringify(HISTORIQUE_INITIAL));
 }
 
-function calculs(annee=null) {
-  let data = annee
-    ? remplissages.filter(r => new Date(r.date).getFullYear() === annee)
-    : remplissages;
+let remplissages = JSON.parse(localStorage.getItem("remplissages"));
 
-  let totalL = data.reduce((s,r)=>s+r.litres,0);
-  let totalE = (totalL/1000)*TARIF;
-  return {totalL, totalE, data};
+function save() {
+  localStorage.setItem("remplissages", JSON.stringify(remplissages));
+}
+
+function calcul(annee=null) {
+  const data = annee ? remplissages.filter(r => new Date(r.date).getFullYear() === annee) : remplissages;
+  const totalL = data.reduce((s,r)=>s+r.litres,0);
+  const totalE = (totalL/1000)*TARIF;
+  return {data, totalL, totalE};
 }
 
 function refresh() {
-  const {totalL, totalE, data} = calculs(anneeCourante);
-  document.getElementById('totalLitres').textContent = totalL;
-  document.getElementById('totalEuros').textContent = totalE.toFixed(2);
-
+  const {data,totalL,totalE} = calcul(anneeCourante);
+  document.getElementById("totalLitres").textContent = totalL;
+  document.getElementById("totalEuros").textContent = totalE.toFixed(2);
   if (data.length) {
-    let last = data[data.length-1];
-    document.getElementById('lastFill').textContent =
-      `Dernier remplissage : ${last.date.split('-').reverse().join('/')} – ${last.litres} L`;
+    const d = data[data.length-1];
+    document.getElementById("dernier").textContent =
+      `Dernier remplissage : ${d.date.split("-").reverse().join("/")} – ${d.litres} L`;
   }
 }
 refresh();
 
-function ajouterRemplissage() {
-  const val = parseInt(inputLitres.value);
-  if (!val || val<=0) return alert('Valeur invalide');
-  remplissages.push({
-    date: new Date().toISOString().slice(0,10),
-    litres: val
-  });
-  inputLitres.value='';
+function ajouter() {
+  const v = parseInt(inputLitres.value);
+  if (!v || v<=0) return alert("Valeur invalide");
+  remplissages.push({date:new Date().toISOString().slice(0,10), litres:v});
+  inputLitres.value="";
   save(); refresh();
 }
 
-function toggleHistorique() {
-  const h = document.getElementById('historique');
-  h.style.display = h.style.display==='none'?'block':'none';
-  const {data, totalL, totalE} = calculs(anneeCourante);
+function historiqueAnnuel() {
+  const h = document.getElementById("historique");
+  h.style.display="block";
+  const {data,totalL,totalE} = calcul(anneeCourante);
   h.innerHTML = `<b>Historique ${anneeCourante}</b><br>` +
-    data.map(r=>`<div class="row"><span>${r.date.split('-').reverse().join('/')}</span><span>${r.litres} L</span></div>`).join('')
-    + `<hr>Total : ${totalL} L – ${totalE.toFixed(2)} €`;
+    data.map(r=>`<div class="row"><span>${r.date.split("-").reverse().join("/")}</span><span>${r.litres} L</span></div>`).join("") +
+    `<hr>Total : ${totalL} L – ${totalE.toFixed(2)} €`;
 }
 
-function toggleGlobal() {
-  const h = document.getElementById('historique');
-  h.style.display='block';
-  let txt='<b>Historique global depuis 2022</b><br>';
+function historiqueGlobal() {
+  const h = document.getElementById("historique");
+  h.style.display="block";
+  let txt="<b>Historique global depuis 2022</b><br>";
   [2022,2023,2024,2025,2026].forEach(a=>{
-    const c = calculs(a);
+    const c = calcul(a);
     if(c.totalL>0) txt+=`${a} → ${c.totalL} L – ${c.totalE.toFixed(2)} €<br>`;
   });
-  const g = calculs();
+  const g = calcul();
   txt+=`<hr><b>Total global : ${g.totalL} L – ${g.totalE.toFixed(2)} €</b>`;
   h.innerHTML=txt;
 }
 
 function reglement() {
-  if(confirm('Règlement effectué ? Les compteurs repartent à zéro pour l’année en cours.')) {
-    remplissages = remplissages.filter(r=>new Date(r.date).getFullYear()!==anneeCourante);
+  if(confirm("Règlement effectué ?")) {
+    remplissages = remplissages.filter(r => new Date(r.date).getFullYear() !== anneeCourante);
     save(); refresh();
-    document.getElementById('historique').style.display='none';
+    document.getElementById("historique").style.display="none";
   }
 }
 
