@@ -1,18 +1,12 @@
-self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open('compteur-eau-v1').then(cache => {
-      return cache.addAll([
-        'compteur-eau.html',
-        'manifest.json'
-      ]);
-    })
+self.addEventListener('install', e => {
+  e.waitUntil(
+    caches.open('compteur-eau-v5').then(c =>
+      c.addAll(['./','index.html','manifest.json'])
+    )
   );
 });
-
-self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request).then(response => {
-      return response || fetch(event.request);
-    })
+self.addEventListener('fetch', e => {
+  e.respondWith(
+    caches.match(e.request).then(r => r || fetch(e.request))
   );
 });
